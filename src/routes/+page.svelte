@@ -3,8 +3,53 @@
     import { onMount } from 'svelte';
     import { geoConicConformal, geoPath, geoArea, geoGraticule } from 'd3-geo';
 
-    const width = 900;
-    const height = 900;
+    const ELECTION_CSV = '/ru_presidential_election/2024/SAGE_Russia_2024.csv';
+
+    const SAGE_FIELDS = {
+        year: 'year',
+        electionType: 'election_type',
+        admin1: 'NAME1',
+        admin2: 'NAME2',
+        candidate: 'party',
+        votes: 'votes'
+    };
+
+const SAGE_DISTRICT_TO_GEO_ID = {
+    'Багратионовская': 'RUS:relation-1179704',
+    'Балтийская': 'RUS:relation-1179711',
+    'Гвардейская': 'RUS:relation-1179641',
+    'Гурьевская': 'RUS:relation-1179697',
+    'Гусевская': 'RUS:relation-1736274',
+    'Зеленоградская': 'RUS:relation-1179722',
+
+    'Калининград, Ленинградская': 'RUS:relation-331414',
+    'Калининград, Московская': 'RUS:relation-331414',
+    'Калининград, Центральная': 'RUS:relation-331414',
+
+    'Краснознаменская': 'RUS:relation-1179566',
+    'Ладушкинская': 'RUS:relation-1179724',
+    'Мамоновская': 'RUS:relation-1179705',
+    'Неманская': 'RUS:relation-1179589',
+    'Нестеровская': 'RUS:relation-1179573',
+    'Озерская': 'RUS:relation-1179580',
+    'Пионерская': 'RUS:relation-1179725',
+    'Полесская': 'RUS:relation-1179633',
+    'Правдинская': 'RUS:relation-1179611',
+    'Светловская': 'RUS:relation-1179727',
+    'Светлогорская': 'RUS:relation-1179723',
+    'Славская': 'RUS:relation-1179626',
+    'Советская': 'RUS:relation-1179598',
+    'Черняховская': 'RUS:relation-1179608',
+    'Янтарнинская': 'RUS:relation-1179728'
+};
+    const CANDIDATE_PALETTE = [
+        '#426f9e',
+        '#b34b4b',
+        '#9b8050',
+        '#8270a8',
+        '#47877c',
+        '#b47749'
+    ];
 
     const COUNTRY = {
         DNK: 'Denmark',
@@ -18,14 +63,138 @@
         RUS: 'Russia'
     };
 
+    const width = 900;
+    const height = 900;
+
     let features = $state.raw([]);
+    let resultsByGeoId = $state.raw({});
     let hovered = $state.raw(null);
     let selected = $state.raw(null);
+    let electionStatus = $state('Loading election data...');
 
     const active = $derived(hovered ?? selected);
-    const countryCount = $derived(
-        new Set(features.map((f) => f.properties.country)).size
+
+    const activeResult = $derived(
+        active
+            ? resultsByGeoId[String(active.properties.id)] ?? null
+            : null
     );
+
+    const countryCount = $derived(
+        new Set(features.map((feature) => feature.properties.country)).size
+    );
+
+    const winnerNames = $derived(
+        [...new Set(
+            Object.values(resultsByGeoId).map((result) => result.winner)
+        )].sort()
+    );
+
+    const winnerLegend = $derived(
+        winnerNames.map((name, index) => ({
+            name,
+            color: CANDIDATE_PALETTE[index % CANDIDATE_PALETTE.length]
+        }))
+    );
+
+    const crosswalkByDistrict = new Map(
+        Object.entries(SAGE_DISTRICT_TO_GEO_ID).map(([name, id]) => [
+            normalize(name),
+            id
+        ])
+    );
+
+    function normalize(value) {
+        return String(value ?? '')
+            .replace(/^\uFEFF/, '')
+            .trim()
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/\p{M}/gu, '')
+            .replace(/[^\p{L}\p{N}]/gu, '');
+    }
+
+    function districtKey(admin1, admin2) {
+        return `${normalize(admin1)}|${normalize(admin2)}`;
+    }
+
+    function parseCsv(text) {
+        const rows = [];
+        let row = [];
+        let field = '';
+        let quoted = false;
+
+        for (let i = 0; i < text.length; i++) {
+            const char = text[i];
+
+            if (quoted) {
+                if (char === '"' && text[i + 1] === '"') {
+                    field += '"';
+                    i++;
+                } else if (char === '"') {
+                    quoted = false;
+                } else {
+                    field += char;
+                }
+            } else if (char === '"') {
+                quoted = true;
+            } else if (char === ',') {
+                row.push(field);
+                field = '';
+            } else if (char === '\n') {
+                row.push(field);
+                rows.push(row);
+                row = [];
+                field = '';
+            } else if (char !== '\r') {
+                field += char;
+            }
+        }
+
+        if (field.length || row.length) {
+            row.push(field);
+            rows.push(row);
+        }
+
+        const headers = rows.shift()?.map((header, index) =>
+            (index === 0 ? header.replace(/^\uFEFF/, '') : header).trim()
+        ) ?? [];
+
+        return rows
+            .filter((values) => values.some((value) => value.trim() !== ''))
+            .map((values) => Object.fromEntries(
+                headers.map((header, index) => [
+                    header,
+                    values[index]?.trim() ?? ''
+                ])
+            ));
+    }
+
+    function getValue(row, configured, alternatives = []) {
+        for (const key of [configured, ...alternatives]) {
+            if (key && row[key] !== undefined && row[key] !== '') {
+                return row[key];
+            }
+        }
+
+        return null;
+    }
+
+    function parseVotes(value) {
+        const parsed = Number(
+            String(value ?? '').replace(/[^\d.-]/g, '')
+        );
+
+        return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function candidateColor(candidate) {
+        const index = winnerNames.indexOf(candidate);
+
+        return index < 0
+            ? '#cbd3da'
+            : CANDIDATE_PALETTE[index % CANDIDATE_PALETTE.length];
+    }
 
     function fixWinding(feature) {
         if (geoArea(feature) <= 2 * Math.PI) {
@@ -33,36 +202,261 @@
         }
 
         const geometry = feature.geometry;
+
         const reverseRings = (polygon) =>
             polygon.map((ring) => ring.slice().reverse());
 
         return {
             ...feature,
-            geometry: geometry.type === 'Polygon' ? {
+            geometry: geometry.type === 'Polygon'
+                ? {
                     type: 'Polygon',
                     coordinates: reverseRings(geometry.coordinates)
-                } : {
+                }
+                : {
                     type: 'MultiPolygon',
                     coordinates: geometry.coordinates.map(reverseRings)
                 }
         };
     }
 
-    onMount(async () => {
+    async function loadElectionResults() {
         try {
-            const response = await fetch('/boundaries.geojson');
+            electionStatus = 'Loading election CSV...';
+
+            const response = await fetch(ELECTION_CSV);
 
             if (!response.ok) {
-                throw new Error(`Failed to load boundaries: ${response.status}`);
+                throw new Error(`CSV request failed: ${response.status}`);
             }
 
-            const data = await response.json();
-            features = data.features.map(fixWinding);
-        } 
-        catch (error) {
-            console.error('Could not load map boundaries:', error);
+            const csvText = await response.text();
+            const rows = parseCsv(csvText);
+
+            if (!rows.length) {
+                throw new Error('The CSV contains no data rows.');
+            }
+
+            const totals = new Map();
+
+            for (const row of rows) {
+                const year = Number(
+                    getValue(row, SAGE_FIELDS.year, ['Year'])
+                );
+
+                if (year && year !== 2024) {
+                    continue;
+                }
+
+                const electionType = normalize(
+                    getValue(
+                        row,
+                        SAGE_FIELDS.electionType,
+                        ['Election', 'type']
+                    ) ?? ''
+                );
+
+                if (
+                    electionType &&
+                    !electionType.includes('presidential') &&
+                    !electionType.includes('president') &&
+                    !electionType.includes('президент')
+                ) {
+                    continue;
+                }
+
+                const admin1 = getValue(
+                    row,
+                    SAGE_FIELDS.admin1,
+                    ['NAME1_b']
+                );
+
+                const admin2 = getValue(
+                    row,
+                    SAGE_FIELDS.admin2,
+                    ['NAME2_b']
+                );
+
+                const candidate = getValue(
+                    row,
+                    SAGE_FIELDS.candidate,
+                    ['candidate_b', 'Candidate']
+                );
+
+                const votes = parseVotes(
+                    getValue(row, SAGE_FIELDS.votes, ['Votes'])
+                );
+
+                if (!admin1 || !admin2 || !candidate || votes <= 0) {
+                    continue;
+                }
+
+                const key = districtKey(admin1, admin2);
+
+                if (!totals.has(key)) {
+                    totals.set(key, {
+                        admin1,
+                        admin2,
+                        candidates: new Map()
+                    });
+                }
+
+                const district = totals.get(key);
+                const candidateKey = normalize(candidate);
+                const existing = district.candidates.get(candidateKey);
+
+                if (existing) {
+                    existing.votes += votes;
+                } else {
+                    district.candidates.set(candidateKey, {
+                        name: candidate,
+                        votes
+                    });
+                }
+            }
+
+            console.log('Grouped SAGE districts:', totals.size);
+
+            // Index Russian level-2 boundary features by normalized name.
+            const featuresByName = new Map();
+            const featuresById = new Map();
+
+            for (const feature of features) {
+                const properties = feature.properties;
+
+                if (String(properties.country).toUpperCase() !== 'RUS') {
+                    continue;
+                }
+
+                const id = String(properties.id);
+                const name = normalize(properties.name);
+
+                // Index every Russian feature by its exact ID.
+                featuresById.set(id, feature);
+
+                // Only use level-2 features for fallback name matching.
+                if (Number(properties.level) === 2) {
+                    if (!featuresByName.has(name)) {
+                        featuresByName.set(name, []);
+                    }
+
+                    featuresByName.get(name).push(feature);
+                }
+            }
+
+            // Aggregate SAGE districts by their destination GeoJSON ID.
+            // This is important when several source districts share one polygon.
+            const aggregated = new Map();
+
+            let unmatched = 0;
+            let crosswalkMatches = 0;
+            let nameMatches = 0;
+
+            for (const [key, district] of totals) {
+                const overrideId = crosswalkByDistrict.get(
+                    normalize(district.admin2)
+                );
+
+                const nameMatchesForDistrict =
+                    featuresByName.get(normalize(district.admin2)) ?? [];
+
+                const geoId = overrideId ?? (
+                    nameMatchesForDistrict.length === 1
+                        ? String(nameMatchesForDistrict[0].properties.id)
+                        : null
+                );
+
+                if (!geoId || !featuresById.has(geoId)) {
+                    unmatched++;
+                    continue;
+                }
+
+                if (overrideId) {
+                    crosswalkMatches++;
+                } else {
+                    nameMatches++;
+                }
+
+                if (!aggregated.has(geoId)) {
+                    aggregated.set(geoId, {
+                        candidates: new Map(),
+                        districts: [],
+                        admin1: district.admin1
+                    });
+                }
+
+                const region = aggregated.get(geoId);
+
+                region.districts.push(district.admin2);
+
+                for (const candidate of district.candidates.values()) {
+                    const candidateKey = normalize(candidate.name);
+                    const existing = region.candidates.get(candidateKey);
+
+                    if (existing) {
+                        existing.votes += candidate.votes;
+                    } else {
+                        region.candidates.set(candidateKey, {
+                            name: candidate.name,
+                            votes: candidate.votes
+                        });
+                    }
+                }
+            }
+
+            // Calculate the winner only after all source districts
+            // belonging to a GeoJSON polygon have been aggregated.
+            const nextResults = {};
+
+            for (const [geoId, region] of aggregated) {
+                const candidates = [...region.candidates.values()]
+                    .sort((a, b) => b.votes - a.votes);
+
+                if (!candidates.length) {
+                    continue;
+                }
+
+                const winner = candidates[0];
+
+                const totalVotes = candidates.reduce(
+                    (sum, candidate) => sum + candidate.votes,
+                    0
+                );
+
+                nextResults[geoId] = {
+                    winner: winner.name,
+                    votes: winner.votes,
+                    totalVotes,
+                    voteShare: totalVotes > 0
+                        ? winner.votes / totalVotes * 100
+                        : 0,
+                    year: 2024,
+                    admin1: region.admin1,
+                    districts: region.districts
+                };
+            }
+
+            resultsByGeoId = nextResults;
+
+            const matched = Object.keys(nextResults).length;
+
+            electionStatus =
+                `${matched} regions matched; ${unmatched} districts unmatched. ` +
+                `${crosswalkMatches} crosswalk matches; ${nameMatches} name matches.`;
+
+            console.log('Election results by GeoJSON ID:', resultsByGeoId);
+            console.log('Election matching status:', electionStatus);
+
+            if (matched === 0) {
+                console.warn(
+                    'No election regions matched. Check the CSV fields and GeoJSON IDs.'
+                );
+            }
+        } catch (error) {
+            console.error('Could not load election results:', error);
+            electionStatus = `Could not load election data: ${error.message}`;
         }
-    });
+    }
 
     const projection = $derived.by(() =>
         geoConicConformal()
@@ -118,6 +512,69 @@
             resetView();
         }
     }
+
+    onMount(async () => {
+        try {
+            const response = await fetch('/boundaries.geojson', {
+                cache: 'no-store'
+            });
+
+            if (!response.ok) {
+                throw new Error(
+                    `Boundary request failed: ${response.status}`
+                );
+            }
+
+            console.log('Boundary URL:', response.url);
+            console.log('Boundary response status:', response.status);
+            console.log('Boundary ETag:', response.headers.get('etag'));
+
+            const geojson = await response.json();
+
+            if (!Array.isArray(geojson.features)) {
+                throw new Error('The GeoJSON has no features array.');
+            }
+
+            features = geojson.features.map(fixWinding);
+
+            const russianFeatures = features.filter(
+                feature =>
+                    String(feature.properties.country).toUpperCase() === 'RUS'
+            );
+
+            const loadedIds = new Set(
+                russianFeatures.map(feature => String(feature.properties.id))
+            );
+
+            const expectedId =
+                SAGE_DISTRICT_TO_GEO_ID['Багратионовская'];
+
+            console.log('Total features:', features.length);
+            console.log('Russian features:', russianFeatures.length);
+            console.log('Expected Bagrationovskaya ID:', expectedId);
+            console.log('Expected ID exists:', loadedIds.has(expectedId));
+
+            console.log(
+                'Loaded Russian IDs:',
+                russianFeatures.map(feature => ({
+                    id: feature.properties.id,
+                    name: feature.properties.name,
+                    level: feature.properties.level
+                }))
+            );
+
+            if (!loadedIds.has(expectedId)) {
+                console.error(
+                    'BOUNDARY DATA MISMATCH: The loaded GeoJSON does not contain the expected Kaliningrad IDs.'
+                );
+            }
+
+            await loadElectionResults();
+        } catch (error) {
+            console.error('Could not load map boundaries:', error);
+            electionStatus = `Could not load map: ${error.message}`;
+        }
+    });
 </script>
 
 <svelte:head>
@@ -157,7 +614,7 @@
                 <p class="kicker">
                     {#if active}
                         {COUNTRY[active.properties.country] ?? active.properties.country}
-                        · {active.properties.level === 2 ? 'District' : 'Region'}
+                        · {Number(active.properties.level) === 2 ? 'District' : 'Region'}
                     {:else}
                         Northern Europe Observatory
                     {/if}
@@ -181,18 +638,40 @@
             <section class="election-panel">
                 <p class="section-label">Election results</p>
 
-                {#each [
-                    { label: 'Reported winner', value: '—' },
-                    { label: 'Vote share', value: '—' },
-                    { label: 'Election year', value: '—' }
-                ] as result}
-                    <div class="result">
-                        <span class="result-label">{result.label}</span>
-                        <span class="result-value">{result.value}</span>
-                    </div>
-                {/each}
+                <div class="result">
+                    <span class="result-label">Reported winner</span>
+                    <span class="result-value">
+                        {activeResult?.winner ?? '—'}
+                    </span>
+                </div>
 
-                <p class="data-note">Election data not connected yet.</p>
+                <div class="result">
+                    <span class="result-label">Vote share</span>
+                    <span class="result-value">
+                        {activeResult
+                            ? `${activeResult.voteShare.toFixed(2)}%`
+                            : '—'}
+                    </span>
+                </div>
+
+                <div class="result">
+                    <span class="result-label">Election year</span>
+                    <span class="result-value">
+                        {activeResult?.year ?? '—'}
+                    </span>
+                </div>
+
+                <p class="data-note">
+                    {#if activeResult}
+                        {activeResult.votes.toLocaleString()} votes for
+                        {activeResult.winner}.
+                        {#if activeResult.districts.length > 1}
+                            Aggregated from {activeResult.districts.length} districts.
+                        {/if}
+                    {:else}
+                        {electionStatus}
+                    {/if}
+                </p>
             </section>
 
             <div class="divider"></div>
@@ -208,6 +687,26 @@
                     <dd>{countryCount}</dd>
                 </div>
             </section>
+
+            {#if winnerLegend.length}
+                <div class="divider"></div>
+
+                <section class="legend-panel">
+                    <p class="section-label">Reported winners</p>
+
+                    <div class="legend">
+                        {#each winnerLegend as item}
+                            <div class="legend-item">
+                                <span
+                                    class="legend-swatch"
+                                    style:background-color={item.color}
+                                ></span>
+                                <span>{item.name}</span>
+                            </div>
+                        {/each}
+                    </div>
+                </section>
+            {/if}
         </aside>
 
         <section class="map-section">
@@ -230,13 +729,19 @@
 
                             <g class="layer">
                                 {#each features as feature (feature.properties.id)}
+                                    {@const result = resultsByGeoId[String(feature.properties.id)]}
+
                                     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
                                     <path
                                         d={path(feature)}
-                                        class:l2={feature.properties.level === 2}
+                                        style:fill={result
+                                            ? candidateColor(result.winner)
+                                            : 'var(--land)'}
+                                        class:l2={Number(feature.properties.level) === 2}
                                         class:reveal={selected === feature}
-                                        onmouseenter={() => hovered = feature}
-                                        onmouseleave={() => hovered = null}
+                                        class:has-result={Boolean(result)}
+                                        onmouseenter={() => (hovered = feature)}
+                                        onmouseleave={() => (hovered = null)}
                                         onclick={() => pick(feature)}
                                     />
                                 {/each}
@@ -257,7 +762,11 @@
                         aria-hidden="true"
                     >
                         <circle cx="28" cy="28" r="22" />
-                        <path d="M28 10l5 18h-10z" fill="currentColor" stroke="none" />
+                        <path
+                            d="M28 10l5 18h-10z"
+                            fill="currentColor"
+                            stroke="none"
+                        />
                         <text
                             x="28"
                             y="50"
@@ -268,6 +777,8 @@
                             font-family="JetBrains Mono, monospace"
                         >N</text>
                     </svg>
+                {:else}
+                    <p class="loading">Loading map boundaries...</p>
                 {/if}
 
                 {#if selected}
@@ -341,8 +852,6 @@
         box-sizing: border-box;
     }
 
-    /* Header */
-
     .bar {
         display: flex;
         align-items: center;
@@ -356,7 +865,6 @@
         display: flex;
         align-items: center;
         gap: 0.55rem;
-
         font-family: var(--display);
         font-size: 1.3rem;
         font-weight: 500;
@@ -369,8 +877,6 @@
         color: var(--accent);
     }
 
-    /* Main layout */
-
     .workspace {
         display: grid;
         grid-template-columns: minmax(250px, 0.34fr) minmax(0, 1fr);
@@ -380,15 +886,12 @@
         margin-bottom: var(--pad);
     }
 
-    /* Sidebar */
-
     .sidebar {
         display: flex;
         flex-direction: column;
         gap: 1.4rem;
         min-width: 0;
         padding: 1.25rem;
-
         background: var(--surface);
         backdrop-filter: blur(8px);
         border: 1px solid var(--rule-strong);
@@ -401,7 +904,6 @@
 
     .kicker {
         margin: 0 0 0.5rem;
-
         color: var(--accent);
         font-family: var(--display);
         font-size: 1.05rem;
@@ -410,7 +912,6 @@
 
     h2 {
         margin: 0;
-
         font-family: var(--display);
         font-size: clamp(1.6rem, 3vw, 2.3rem);
         font-weight: 500;
@@ -437,11 +938,8 @@
         background: var(--rule);
     }
 
-    /* Election information */
-
     .section-label {
         margin: 0 0 1rem;
-
         color: var(--ink-soft);
         font-family: var(--mono);
         font-size: 0.68rem;
@@ -472,9 +970,8 @@
         color: var(--ink-soft);
         font-size: 0.72rem;
         font-style: italic;
+        overflow-wrap: anywhere;
     }
-
-    /* Statistics */
 
     .stats {
         display: grid;
@@ -486,7 +983,6 @@
     .stat {
         min-width: 0;
         padding: 0.65rem 0.75rem;
-
         background: var(--paper);
         border: 1px solid var(--rule);
         border-radius: var(--radius-md);
@@ -499,14 +995,33 @@
 
     .stat dd {
         margin: 0.15rem 0 0;
-
         font-family: var(--mono);
         font-size: 1.35rem;
         font-variant-numeric: tabular-nums;
         line-height: 1.2;
     }
 
-    /* Map */
+    .legend {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+        color: var(--ink-soft);
+        font-size: 0.75rem;
+    }
+
+    .legend-swatch {
+        width: 0.8rem;
+        height: 0.8rem;
+        flex: 0 0 auto;
+        border-radius: 2px;
+    }
 
     .map-section {
         display: flex;
@@ -519,7 +1034,6 @@
         justify-content: space-between;
         gap: 1rem;
         padding: 0.2rem 0.2rem 0.65rem;
-
         color: var(--ink-soft);
         font-family: var(--mono);
         font-size: 0.65rem;
@@ -532,7 +1046,6 @@
         height: min(80svh, 900px);
         min-height: 520px;
         overflow: hidden;
-
         background: var(--sea);
         border: 1px solid var(--rule-strong);
         border-radius: var(--radius-lg) 0 var(--radius-lg) var(--radius-lg);
@@ -581,9 +1094,9 @@
         stroke-width: 0.6;
     }
 
-    .layer path:hover:not(.reveal),
-    .layer path.reveal {
-        fill: var(--accent-tint);
+    .layer path:hover:not(.reveal) {
+        stroke: var(--accent);
+        stroke-width: 1.2;
     }
 
     .layer path.reveal {
@@ -597,15 +1110,12 @@
         pointer-events: none;
     }
 
-    /* Map controls */
-
     .compass {
         position: absolute;
         right: 1rem;
         bottom: 1rem;
         width: 56px;
         height: 56px;
-
         color: var(--ink-soft);
         opacity: 0.45;
         pointer-events: none;
@@ -616,11 +1126,9 @@
         left: 0.9rem;
         margin: 0;
         padding: 0.4rem 0.8rem;
-
         color: var(--ink);
         font-size: 0.85rem;
         font-weight: 500;
-
         background: rgba(255, 255, 255, 0.94);
         border: 1px solid var(--rule-strong);
         border-radius: var(--radius-sm);
@@ -657,7 +1165,15 @@
         pointer-events: none;
     }
 
-    /* Responsive layout */
+    .loading {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: var(--ink-soft);
+        font-family: var(--mono);
+        font-size: 0.8rem;
+    }
 
     @media (max-width: 760px) {
         .workspace {

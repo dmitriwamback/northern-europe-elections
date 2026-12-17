@@ -4,6 +4,14 @@
 
 <p>This app includes countries of the Nordics, Baltics, and selected nearby regions of Russia. For each country, the admin1 level (province/region/state/etc level) will be colored. For the selected regions of Russia, the admin2 level (county level) will be colored. The countries and selected regions include:</p>
 
+<p>Geojsons sourced from OpenStreetMap (OSM):</p>
+<a href="https://www.openstreetmap.org/">OpenStreetMap</a>
+
+</p></p>
+
+<p>Russian Presidential and State Duma election data from SAGE:</p>
+<a href="https://sage-elections.com/russia/">SAGE</a>
+
 <p></p>
 (Nordics)
 <ul>
