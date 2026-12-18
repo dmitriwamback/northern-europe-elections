@@ -43,3 +43,5 @@
 ### Initial map (Dec 17 2026)
 
 <img width="804" height="613" alt="Screenshot 2026-12-17 at 10 19 59 AM" src="https://github.com/user-attachments/assets/9edc7d58-6134-4fb9-b93a-eaf2173afdde" />
+
+<img width="1060" height="713" alt="Screenshot 2026-12-17 at 7 22 04 PM" src="https://github.com/user-attachments/assets/9defe091-1f7f-4953-a148-c7dccff24ce2" />
