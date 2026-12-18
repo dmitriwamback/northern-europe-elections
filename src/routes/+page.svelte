@@ -15,40 +15,110 @@
     };
 
 const SAGE_DISTRICT_TO_GEO_ID = {
-    'Багратионовская': 'RUS:relation-1179704',
-    'Балтийская': 'RUS:relation-1179711',
-    'Гвардейская': 'RUS:relation-1179641',
-    'Гурьевская': 'RUS:relation-1179697',
-    'Гусевская': 'RUS:relation-1736274',
-    'Зеленоградская': 'RUS:relation-1179722',
-
-    'Калининград, Ленинградская': 'RUS:relation-331414',
-    'Калининград, Московская': 'RUS:relation-331414',
-    'Калининград, Центральная': 'RUS:relation-331414',
-
-    'Краснознаменская': 'RUS:relation-1179566',
-    'Ладушкинская': 'RUS:relation-1179724',
-    'Мамоновская': 'RUS:relation-1179705',
-    'Неманская': 'RUS:relation-1179589',
-    'Нестеровская': 'RUS:relation-1179573',
-    'Озерская': 'RUS:relation-1179580',
-    'Пионерская': 'RUS:relation-1179725',
-    'Полесская': 'RUS:relation-1179633',
-    'Правдинская': 'RUS:relation-1179611',
-    'Светловская': 'RUS:relation-1179727',
-    'Светлогорская': 'RUS:relation-1179723',
-    'Славская': 'RUS:relation-1179626',
-    'Советская': 'RUS:relation-1179598',
-    'Черняховская': 'RUS:relation-1179608',
-    'Янтарнинская': 'RUS:relation-1179728'
+    "Калининград, Ленинградская": "RUS:relation-331414",
+    "Калининград, Московская": "RUS:relation-331414",
+    "Калининград, Центральная": "RUS:relation-331414",
+    "Краснознаменская": "RUS:relation-1179566",
+    "Нестеровская": "RUS:relation-1179573",
+    "Озерская": "RUS:relation-1179580",
+    "Неманская": "RUS:relation-1179589",
+    "Советская": "RUS:relation-1179598",
+    "Черняховская": "RUS:relation-1179608",
+    "Правдинская": "RUS:relation-1179611",
+    "Славская": "RUS:relation-1179626",
+    "Полесская": "RUS:relation-1179633",
+    "Гвардейская": "RUS:relation-1179641",
+    "Гурьевская": "RUS:relation-1179697",
+    "Багратионовская": "RUS:relation-1179704",
+    "Мамоновская": "RUS:relation-1179705",
+    "Балтийская": "RUS:relation-1179711",
+    "Зеленоградская": "RUS:relation-1179722",
+    "Светлогорский городской округ": "RUS:relation-1179723",
+    "Ладушкинская": "RUS:relation-1179724",
+    "Пионерская": "RUS:relation-1179725",
+    "Светловская": "RUS:relation-1179727",
+    "Янтарнинская": "RUS:relation-1179728",
+    "Гусевская": "RUS:relation-1736274",
+    "Kondopozhsky District": "RUS:relation-1020356",
+    "Prionezhskiy District": "RUS:relation-1020357",
+    "Petrozavodsk Urban Okrug": "RUS:relation-1020358",
+    "Кемский муниципальный округ": "RUS:relation-1020359",
+    "Беломорская": "RUS:relation-1020360",
+    "Pitkäranta District": "RUS:relation-1020361",
+    "Olonetsky District": "RUS:relation-1020362",
+    "Лахденпохский муниципальный округ": "RUS:relation-1020363",
+    "Pudozhsky District": "RUS:relation-1020364",
+    "Segezhsky District": "RUS:relation-1020365",
+    "Костомукшский муниципальный округ": "RUS:relation-1020366",
+    "Pryazhinsky District": "RUS:relation-1020367",
+    "Kalevala District": "RUS:relation-1020368",
+    "Loukhsky District": "RUS:relation-1020369",
+    "Sortavala Urban Okrug": "RUS:relation-1020370",
+    "Suojärvi District": "RUS:relation-1020371",
+    "Медвежьегорский муниципальный округ": "RUS:relation-1020372",
+    "Муезерский муниципальный округ": "RUS:relation-1020373",
+    "Сосновоборская городская": "RUS:relation-390099",
+    "Ломоносовская": "RUS:relation-391133",
+    "Кингисеппская": "RUS:relation-393909",
+    "Сланцевская": "RUS:relation-393977",
+    "Кировская": "RUS:relation-1116466",
+    "Приозерская": "RUS:relation-1117608",
+    "Тихвинская": "RUS:relation-1118633",
+    "Подпорожская": "RUS:relation-1118829",
+    "Лодейнопольская": "RUS:relation-1124135",
+    "Бокситогорская": "RUS:relation-1127515",
+    "Киришская": "RUS:relation-1127562",
+    "Волховская": "RUS:relation-1128773",
+    "Тосненская": "RUS:relation-1128809",
+    "Гатчинская": "RUS:relation-1130269",
+    "Лужская": "RUS:relation-1130439",
+    "Волосовская": "RUS:relation-1145712",
+    "Всеволожская": "RUS:relation-1162549",
+    "Выборгская": "RUS:relation-1162550",
+    "Ковдорская": "RUS:relation-1029112",
+    "Оленегорская": "RUS:relation-1029128",
+    "Мончегорская": "RUS:relation-1029131",
+    "Кандалакшская": "RUS:relation-1029133",
+    "Мурманская": "RUS:relation-1029489",
+    "Видяевская": "RUS:relation-1029772",
+    "Печенгская": "RUS:relation-1043206",
+    "Островнинская": "RUS:relation-1043207",
+    "Заозерская": "RUS:relation-1043209",
+    "Кольская": "RUS:relation-1043325",
+    "Терская": "RUS:relation-1043400",
+    "Апатитская": "RUS:relation-1043402",
+    "МурманскаяКировская": "RUS:relation-1043404",
+    "Полярнозоринская": "RUS:relation-1043549",
+    "ТИК ЗАТО Александровск": "RUS:relation-1043558",
+    "Североморская": "RUS:relation-1046992",
+    "Ловозерская": "RUS:relation-1047010",
+    "Kolpinsky District": "RUS:relation-337424",
+    "Pushkinsky District": "RUS:relation-338635",
+    "Moskovsky District": "RUS:relation-338636",
+    "Krasnoselsky District": "RUS:relation-363103",
+    "Petrodvortsovy District": "RUS:relation-367375",
+    "Nevsky District": "RUS:relation-368287",
+    "Frunzensky District": "RUS:relation-369514",
+    "Admiralteysky District": "RUS:relation-1114193",
+    "Vasileostrovsky District": "RUS:relation-1114252",
+    "vyborsky_somewhere_else": "RUS:relation-1114354",
+    "Kalininsky District": "RUS:relation-1114806",
+    "kirov": "RUS:relation-1114809",
+    "Krasnogvardeysky District": "RUS:relation-1114895",
+    "Tsentralny District": "RUS:relation-1114902",
+    "Petrogradsky District": "RUS:relation-1114905",
+    "Kronshtadtsky District": "RUS:relation-1115082",
+    "Kurortny District": "RUS:relation-1115366",
+    "Primorsky District": "RUS:relation-1115367",
 };
+
     const CANDIDATE_PALETTE = [
-        '#426f9e',
-        '#b34b4b',
-        '#9b8050',
-        '#8270a8',
-        '#47877c',
-        '#b47749'
+        '#0a0f79',
+        '#cf1010',
+        '#f3a408',
+        '#4c16b5',
+        '#08c930',
+        '##bd4b00'
     ];
 
     const COUNTRY = {
@@ -546,29 +616,6 @@ const SAGE_DISTRICT_TO_GEO_ID = {
                 russianFeatures.map(feature => String(feature.properties.id))
             );
 
-            const expectedId =
-                SAGE_DISTRICT_TO_GEO_ID['Багратионовская'];
-
-            console.log('Total features:', features.length);
-            console.log('Russian features:', russianFeatures.length);
-            console.log('Expected Bagrationovskaya ID:', expectedId);
-            console.log('Expected ID exists:', loadedIds.has(expectedId));
-
-            console.log(
-                'Loaded Russian IDs:',
-                russianFeatures.map(feature => ({
-                    id: feature.properties.id,
-                    name: feature.properties.name,
-                    level: feature.properties.level
-                }))
-            );
-
-            if (!loadedIds.has(expectedId)) {
-                console.error(
-                    'BOUNDARY DATA MISMATCH: The loaded GeoJSON does not contain the expected Kaliningrad IDs.'
-                );
-            }
-
             await loadElectionResults();
         } catch (error) {
             console.error('Could not load map boundaries:', error);
@@ -727,29 +774,36 @@ const SAGE_DISTRICT_TO_GEO_ID = {
                         <g class="cam" style:transform={view}>
                             <path class="grid" d={grid} />
 
-                            <g class="layer">
+                            <g class="fills">
                                 {#each features as feature (feature.properties.id)}
                                     {@const result = resultsByGeoId[String(feature.properties.id)]}
 
-                                    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
                                     <path
                                         d={path(feature)}
-                                        style:fill={result
-                                            ? candidateColor(result.winner)
-                                            : 'var(--land)'}
-                                        class:l2={Number(feature.properties.level) === 2}
-                                        class:reveal={selected === feature}
-                                        class:has-result={Boolean(result)}
+                                        style:fill={hovered === feature
+                                            ? `color-mix(in srgb, var(--accent-tint) 35%, ${result ? candidateColor(result.winner) : 'var(--land)'})`
+                                            : result
+                                                ? candidateColor(result.winner)
+                                                : 'var(--land)'}
                                         onmouseenter={() => (hovered = feature)}
                                         onmouseleave={() => (hovered = null)}
                                         onclick={() => pick(feature)}
                                     />
                                 {/each}
-
-                                {#if hovered}
-                                    <path class="hl" d={path(hovered)} />
-                                {/if}
                             </g>
+
+                            <g class="borders">
+                                {#each features as feature (feature.properties.id)}
+                                    <path
+                                        d={path(feature)}
+                                        class:l2={Number(feature.properties.level) === 2}
+                                    />
+                                {/each}
+                            </g>
+
+                            {#if hovered}
+                                <path class="hl" d={path(hovered)} />
+                            {/if}
                         </g>
                     </svg>
 
@@ -808,7 +862,7 @@ const SAGE_DISTRICT_TO_GEO_ID = {
 
     .app {
         --ink: #202b3b;
-        --ink-soft: #788392;
+        --ink-soft: #3361a1;
         --rule: rgba(32, 43, 59, 0.1);
         --rule-strong: rgba(32, 43, 59, 0.2);
 
@@ -818,7 +872,7 @@ const SAGE_DISTRICT_TO_GEO_ID = {
         --sea: #e5ebef;
         --grid: rgba(48, 65, 83, 0.09);
         --land: #cbd3da;
-        --edge: #929eaa;
+        --edge: #b4bdc4;
 
         --accent: #3e6fa3;
         --accent-tint: #dfe7f0;
@@ -1080,23 +1134,36 @@ const SAGE_DISTRICT_TO_GEO_ID = {
         pointer-events: none;
     }
 
-    .layer path {
-        fill: var(--land);
-        stroke: var(--edge);
-        stroke-width: 0.9;
-        stroke-linejoin: round;
-        vector-effect: non-scaling-stroke;
+    .fills path {
+        stroke: none;
         cursor: pointer;
         transition: fill 0.1s;
     }
 
-    .layer path.l2 {
+    .borders path {
+        fill: none;
+        stroke: var(--edge);
+        stroke-width: 0.9;
+        stroke-linejoin: round;
+        vector-effect: non-scaling-stroke;
+        pointer-events: none;
+    }
+
+    .borders path.l2 {
         stroke-width: 0.6;
     }
 
-    .layer path:hover:not(.reveal) {
+    .hl {
+        fill: none;
         stroke: var(--accent);
-        stroke-width: 1.2;
+        stroke-width: 1.5;
+        vector-effect: non-scaling-stroke;
+        pointer-events: none;
+    }
+
+    .layer path.hovered {
+        stroke: var(--accent);
+        stroke-width: 1.8;
     }
 
     .layer path.reveal {
